@@ -140,7 +140,7 @@ so this tool doesn't use Health Connect.
 ## Limits
 
 - Garmin hasn't published rate limits for the Personal API. The defaults
-  (0.5 s between requests, backoff on 429) have been gentle enough, but a full
+  (0.5 s between requests, backoff on 429) are meant to stay well clear of any limit; a full
   backfill of many years takes a while.
 - Access tokens last 24 hours and are renewed automatically from your key. The
   key itself expires on the date you chose; create a new one and replace the
