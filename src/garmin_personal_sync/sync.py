@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import logging
 import time
 import zipfile
@@ -27,7 +28,9 @@ PAGE = 99  # the API's default and documented page size
 class Gate:
     """Spaces requests out and retries the ones Garmin refuses for a while.
 
-    Retries on 429, on 5xx and on network errors with exponential backoff;
+    Garmin allows 100 requests a minute, so requests are at least 0.65 s apart.
+    On 429 it waits as long as Garmin's answer asks (retryInSeconds); other
+    429s, 5xx and network errors are retried with exponential backoff;
     on 401 it asks for a fresh bearer token once. 404 means "no data".
     """
 
@@ -36,7 +39,7 @@ class Gate:
         client: Any,
         *,
         refresh_token: Callable[[], str] | None = None,
-        min_interval: float = 0.5,
+        min_interval: float = 0.65,
         retries: int = 6,
         backoff: float = 5.0,
         sleep: Callable[[float], None] = time.sleep,
@@ -73,6 +76,11 @@ class Gate:
                 if e.status_code != 429 and e.status_code < 500:
                     raise
                 err: Exception = e
+                hint = _retry_in(e.response_text)
+                if hint is not None and attempt < self.retries:
+                    log.info("Rate limited; waiting %.0f s as Garmin asks", hint + 1)
+                    self.sleep(hint + 1)
+                    continue
             except (requests.ConnectionError, requests.Timeout) as e:
                 err = e
             if attempt == self.retries:
@@ -81,6 +89,15 @@ class Gate:
             log.warning("%s; retrying in %.0f s", err, delay)
             self.sleep(delay)
         raise AssertionError("unreachable")
+
+
+def _retry_in(text: str) -> float | None:
+    """Garmin's 429 body says how long to wait: {"limit":100,"retryInSeconds":1}."""
+    try:
+        v = json.loads(text).get("retryInSeconds")
+    except (ValueError, AttributeError):
+        return None
+    return float(v) if isinstance(v, (int, float)) and 0 <= v <= 3600 else None
 
 
 @dataclass

@@ -99,8 +99,8 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--only", nargs="+", choices=list(ALL_NAMES) + ["static"],
                    help="sync only these data sets")
     s.add_argument("--no-files", action="store_true", help="skip original activity files")
-    s.add_argument("--interval", type=float, default=0.5,
-                   help="minimum seconds between requests (default 0.5)")
+    s.add_argument("--interval", type=float, default=0.65,
+                   help="minimum seconds between requests (default 0.65: Garmin allows 100 a minute)")
     s.add_argument("--api-key-file", help="file holding the Personal API key")
     s.add_argument("--export", action="store_true", help="write the CSV tables afterwards")
     s.add_argument("--out", help="CSV folder for --export (default <data-dir>/csv)")

@@ -92,8 +92,8 @@ def daily_rows(store: Store) -> Iterable[dict[str, Any]]:
             "body_battery_min": g(s, "bodyBattery", "minValue"),
             "body_battery_charged": g(s, "bodyBattery", "chargedValue"),
             "body_battery_drained": g(s, "bodyBattery", "drainedValue"),
-            "steps": g(s, "movement", "steps") or st.get("totalSteps"),
-            "distance_km": _km(st.get("totalDistance")),
+            "steps": _value(g(s, "movement", "steps")) or st.get("totalSteps"),
+            "distance_km": _km(g(s, "movement", "steps", "distanceInMeters") or st.get("totalDistance")),
             "active_kcal": g(s, "calories", "burnedActive"),
             "total_kcal": g(s, "calories", "burnedTotal"),
             "moderate_min": g(s, "intensityMinutes", "moderate"),
@@ -104,6 +104,12 @@ def daily_rows(store: Store) -> Iterable[dict[str, Any]]:
             "vo2max": g(vo2, "generic", "vo2MaxPreciseValue") or g(vo2, "generic", "vo2MaxValue"),
             "vo2max_cycling": g(vo2, "cycling", "vo2MaxPreciseValue") or g(vo2, "cycling", "vo2MaxValue"),
         }
+
+
+def _value(v: Any) -> Any:
+    """Movement counts arrive as {"value": n, "goal": ..., "distanceInMeters": ...}
+    (the spec documents a plain number)."""
+    return v.get("value") if isinstance(v, dict) else v
 
 
 def _km(m: Any) -> Any:

@@ -36,6 +36,7 @@ class FakeClient:
         self.calls: list[tuple] = []
         self.token = "t0"
         self.fail_next: list[int] = []
+        self.hint = False
         self.activities = [
             {"activityId": 101, "startTimeLocal": "2026-11-22 10:00:00",
              "activityType": {"typeKey": "road_biking"}, "activityName": "Ride",
@@ -53,14 +54,15 @@ class FakeClient:
         self.calls.append(call)
         if self.fail_next:
             code = self.fail_next.pop(0)
-            raise HttpError(status_code=code, method="GET", url=str(call), response_text="")
+            body = '{"count":101,"limit":100,"retryInSeconds":1}' if code == 429 and self.hint else ""
+            raise HttpError(status_code=code, method="GET", url=str(call), response_text=body)
 
     def _span(self, a, b):
         return [d for d in days(a, b) if d >= self.first]
 
     def get_daily_summaries(self, a, b):
         self._hit("daily", a, b)
-        return {"data": [{"calendarDate": d.isoformat(), "movement": {"steps": 8000 + d.day},
+        return {"data": [{"calendarDate": d.isoformat(), "movement": {"steps": {"value": 8000 + d.day, "distanceInMeters": 6400.0}},
                           "heartRate": {"restingValue": 47, "minValue": 44, "maxValue": 150},
                           "stress": {"avgLevel": 25}, "bodyBattery": {"maxValue": 90, "minValue": 20},
                           "pulseOx": {"avgValue": 95.4}} for d in self._span(a, b)]}
@@ -259,9 +261,20 @@ def test_export_tables(tmp_path):
     daily = list(csv.DictReader(open(tmp_path / "csv/daily.csv")))
     d = next(r for r in daily if r["date"] == "2026-11-25")
     assert d["sleep_h"] == "7.0" and d["sleep_score"] == "81" and d["resting_hr"] == "47"
+    assert d["steps"] == "8025"
     assert d["hrv_last_night_ms"] == "52" and d["vo2max"] == "47.3" and d["distance_km"] == "6.4"
     w = list(csv.DictReader(open(tmp_path / "csv/weight.csv")))
     assert w[0]["weight_kg"] == "74.2" and w[0]["bone_mass_kg"] == "3.1" and w[0]["body_fat_pct"] == "18.5"
     a = list(csv.DictReader(open(tmp_path / "csv/activities.csv")))
     assert a[0]["type"] == "road_biking" and a[0]["distance_km"] == "42.2" and a[0]["file"] == "101.fit"
     assert a[0]["avg_speed_kmh"] == "28.1"
+
+
+def test_gate_waits_as_garmin_asks():
+    c = FakeClient()
+    c.hint = True
+    c.fail_next = [429, 429]
+    slept = []
+    g = Gate(c, sleep=slept.append, min_interval=0, backoff=100)
+    assert g(lambda cl: cl.get_user_profile_settings())
+    assert slept == [2.0, 2.0]

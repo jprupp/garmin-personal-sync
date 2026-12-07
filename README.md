@@ -76,7 +76,7 @@ into a mirror:
 
 Options: `--data-dir` (default `~/.local/share/garmin-sync`), `--recheck-days`
 (default 3), `--intraday-days` (default 14), `--interval` (seconds between
-requests, default 0.5), `--no-files`, `-v` for progress.
+requests, default 0.65), `--no-files`, `-v` for progress.
 
 ## Data sets
 
@@ -139,9 +139,10 @@ so this tool doesn't use Health Connect.
 
 ## Limits
 
-- Garmin hasn't published rate limits for the Personal API. The defaults
-  (0.5 s between requests, backoff on 429) are meant to stay well clear of any limit; a full
-  backfill of many years takes a while.
+- Garmin allows **100 requests a minute** (its 429 answers say so:
+  `{"limit":100,"retryInSeconds":1}`). Requests are spaced 0.65 s apart, and a
+  429 waits as long as Garmin asks. A first backfill of two and a half years
+  (about 450 activities with their FIT files) took 15 minutes and 1,300 requests.
 - Access tokens last 24 hours and are renewed automatically from your key. The
   key itself expires on the date you chose; create a new one and replace the
   file.
