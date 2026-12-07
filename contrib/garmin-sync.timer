@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync Garmin Connect data every morning
+
+[Timer]
+OnCalendar=*-*-* 05:30,08:30
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

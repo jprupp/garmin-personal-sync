@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "garmin-personal-sync"
+dynamic = ["version"]
+description = "Mirror your Garmin Connect health and activity data locally, through Garmin's official Personal API"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Jean-Pierre Rupp" }]
+requires-python = ">=3.12"
+dependencies = [
+    "garmin-connect-personal-api-python>=1.1,<2",
+]
+keywords = ["garmin", "garmin-connect", "health", "fitness", "fit", "sleep", "hrv"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+
+[project.urls]
+Homepage = "https://github.com/jprupp/garmin-personal-sync"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[project.scripts]
+garmin-sync = "garmin_personal_sync.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "garmin_personal_sync.__version__" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
